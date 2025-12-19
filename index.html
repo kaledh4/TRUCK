@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>هجولة الوديان | Wadi Driver</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Outfit:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- UI Layer -->
+    <div id="ui-layer">
+
+        <!-- Main Menu -->
+        <div id="main-menu" class="screen active">
+            <div class="logo-container">
+                <h1>سواقة الوديان</h1>
+                <p class="subtitle">Wadi Driver</p>
+            </div>
+
+            <div class="menu-buttons">
+                <button id="start-btn" class="btn primary">
+                    <span class="icon">▶</span> ابدأ السواقة
+                </button>
+                <button id="leaderboard-btn" class="btn secondary">
+                    <span class="icon">🏆</span> أفضل السواقين
+                </button>
+            </div>
+
+            <div class="instructions">
+                <p>اضغط يمين أو يسار للدريفت</p>
+            </div>
+        </div>
+
+        <!-- HUD (Heads Up Display) -->
+        <div id="hud" class="screen hidden">
+            <div class="top-bar">
+                <div class="score-container glass-panel">
+                    <span class="label">النقاط</span>
+                    <span id="score-display">0</span>
+                </div>
+
+                <!-- Position Indicator -->
+                <div class="position-indicator glass-panel">
+                    <div class="position-circles">
+                        <div id="position-left" class="position-circle"></div>
+                        <div id="position-right" class="position-circle"></div>
+                    </div>
+                </div>
+                <div class="distance-container glass-panel">
+                    <span class="label">المسافة</span>
+                    <span id="distance-display">0 كم</span>
+                </div>
+            </div>
+
+            <!-- Power-up Buttons -->
+            <div class="powerup-buttons">
+                <button id="boost-btn" class="powerup-btn" disabled>
+                    <img src="assets/boost.png" alt="Boost">
+                    <span class="cooldown-text">5s</span>
+                </button>
+                <button id="magnet-btn" class="powerup-btn" disabled>
+                    <img src="assets/magnet.png" alt="Magnet">
+                    <span class="cooldown-text">10s</span>
+                </button>
+            </div>
+
+            <div class="controls-hint">
+                <div class="hint-left"></div>
+                <div class="hint-right"></div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over" class="screen hidden">
+            <div class="glass-panel result-panel">
+                <h2>كفيت ووفيت!</h2>
+                <div class="final-score">
+                    <span class="label">نقاطك</span>
+                    <span id="final-score-display">0</span>
+                </div>
+                <div class="high-score">
+                    <span class="label">أفضل رقم</span>
+                    <span id="high-score-display">0</span>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="restart-btn" class="btn primary">
+                        <span class="icon">↺</span> حاول مرة ثانية
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/game.js"></script>
+    <script src="js/main.js"></script>
+</body>
+
+</html>

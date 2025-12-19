@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Create Seamless Sand - Click to Save</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        canvas {
+            border: 2px solid #fff;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        #info {
+            color: white;
+            font-family: Arial;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="info">
+        <h2>Seamless Sand Texture (900x900)</h2>
+        <p>Click the button below to download</p>
+    </div>
+    <canvas id="canvas" width="900" height="900"></canvas>
+    <button onclick="downloadTexture()">Download sand_texture.png</button>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const size = 900;
+
+        // Seamless noise generator
+        function seamlessNoise(width, height) {
+            const imageData = ctx.createImageData(width, height);
+            const data = imageData.data;
+
+            // Base sand color #E6D5B8
+            const baseR = 230;
+            const baseG = 213;
+            const baseB = 184;
+
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const index = (y * width + x) * 4;
+
+                    // Create seamless coordinates
+                    const nx = x / width;
+                    const ny = y / height;
+
+                    // Multiple layers of noise for natural look
+                    let value = 0;
+
+                    // Very fine grain
+                    value += (Math.random() - 0.5) * 15;
+
+                    // Subtle waves (seamless using sine/cosine)
+                    const angle1 = nx * Math.PI * 2;
+                    const angle2 = ny * Math.PI * 2;
+                    value += Math.sin(angle1 * 3) * 5;
+                    value += Math.cos(angle2 * 2) * 5;
+                    value += Math.sin((nx + ny) * Math.PI * 4) * 3;
+
+                    // Apply to base color
+                    data[index] = Math.max(0, Math.min(255, baseR + value));
+                    data[index + 1] = Math.max(0, Math.min(255, baseG + value));
+                    data[index + 2] = Math.max(0, Math.min(255, baseB + value));
+                    data[index + 3] = 255;
+                }
+            }
+
+            return imageData;
+        }
+
+        // Generate texture
+        const textureData = seamlessNoise(size, size);
+        ctx.putImageData(textureData, 0, 0);
+
+        // Add very subtle larger variations
+        ctx.globalAlpha = 0.03;
+        const gradient1 = ctx.createLinearGradient(0, 0, size, 0);
+        gradient1.addColorStop(0, '#D4C5A4');
+        gradient1.addColorStop(0.5, 'transparent');
+        gradient1.addColorStop(1, '#D4C5A4');
+        ctx.fillStyle = gradient1;
+        ctx.fillRect(0, 0, size, size);
+
+        const gradient2 = ctx.createLinearGradient(0, 0, 0, size);
+        gradient2.addColorStop(0, '#D4C5A4');
+        gradient2.addColorStop(0.5, 'transparent');
+        gradient2.addColorStop(1, '#D4C5A4');
+        ctx.fillStyle = gradient2;
+        ctx.fillRect(0, 0, size, size);
+
+        ctx.globalAlpha = 1.0;
+
+        function downloadTexture() {
+            canvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'sand_texture.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                document.getElementById('info').innerHTML = '<h2 style="color:#4CAF50">✓ Downloaded!</h2><p>Move sand_texture.png to your assets folder</p>';
+            }, 'image/png');
+        }
+
+        // Auto-download after 1 second
+        setTimeout(downloadTexture, 1000);
+    </script>
+</body>
+
+</html>
