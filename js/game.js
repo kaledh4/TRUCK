@@ -59,7 +59,7 @@ class GameEngine {
     loadImages() {
         const imageSources = {
             car: 'assets/car.png',
-            sand: 'assets/sand_texture.png',
+            sand: 'assets/sand_texture2.png',
             rock: 'assets/rock.png',
             tree: 'assets/tree.png',
             camel: 'assets/camel.png',
