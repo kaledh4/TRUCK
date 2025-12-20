@@ -10,7 +10,7 @@ class GameEngine {
             distance: 0,
             speed: 0,
             maxSpeed: 800,
-            trackWidth: 600,
+            trackWidth: 1000,
             segments: [],
             obstacles: [],
             coins: [],
@@ -141,7 +141,7 @@ class GameEngine {
         this.state.score = 0;
         this.state.distance = 0;
         this.state.speed = 400; // Start speed
-        this.state.trackWidth = 500;
+        this.state.trackWidth = 1000;
 
         // Reset Car - position it on the track
         this.state.car.x = 0;
@@ -219,7 +219,7 @@ class GameEngine {
         const length = 100;
 
         // Narrowing track logic
-        const width = Math.max(200, 500 - (newIndex * 0.5));
+        const width = Math.max(800, 1000 - (newIndex * 0.5));
 
         const newSeg = {
             index: newIndex,
@@ -715,8 +715,8 @@ class GameEngine {
 
     drawRoadBorders(ctx, segments) {
         // Draw visible road borders to show the track clearly
-        ctx.strokeStyle = 'rgba(139, 115, 85, 0.6)'; // Darker brown for borders
-        ctx.lineWidth = 8;
+        ctx.strokeStyle = 'rgba(139, 115, 85, 0.8)'; // Darker brown for borders
+        ctx.lineWidth = 12; // Thicker borders
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
@@ -743,9 +743,9 @@ class GameEngine {
         }
 
         // Draw center dashed line for guidance
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-        ctx.lineWidth = 3;
-        ctx.setLineDash([20, 20]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([40, 40]); // Longer dashes, further apart
 
         for (const seg of segments) {
             ctx.beginPath();
