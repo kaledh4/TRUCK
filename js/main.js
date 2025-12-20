@@ -134,14 +134,19 @@ class GameApp {
                 this.elements.magnetBtn.disabled = cooldown > 0;
             }
 
-            // Update Position Indicator (4 circles) - Now shows coin lanes
+            // Update Position Indicator (4 circles) - Now shows obstacle lanes
             for (let i = 1; i <= 4; i++) {
                 const el = this.elements['pos' + i];
                 if (el) {
-                    if (powerups.coinLanes && powerups.coinLanes.includes(i)) {
+                    // Reset classes
+                    el.classList.remove('active', 'warning');
+
+                    if (powerups.isTransitioning) {
+                        // Flash red when passing/transitioning
+                        el.classList.add('warning');
+                    } else if (powerups.obstacleLanes && powerups.obstacleLanes.includes(i)) {
+                        // Show upcoming obstacles in green
                         el.classList.add('active');
-                    } else {
-                        el.classList.remove('active');
                     }
                 }
             }

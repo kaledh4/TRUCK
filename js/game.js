@@ -10,7 +10,7 @@ class GameEngine {
             distance: 0,
             speed: 0,
             maxSpeed: 800,
-            trackWidth: 1000,
+            trackWidth: 600,
             segments: [],
             obstacles: [],
             coins: [],
@@ -33,7 +33,8 @@ class GameEngine {
             boostDuration: 0,
             magnetCooldown: 0,
             // Position tracking
-            carOffsetFromCenter: 0, // negative = left, positive = right
+            carOffsetFromCenter: 0,
+            visualCarY: 0.75, // For smooth boost transition
             // Config
             config: {
                 easyMode: false,
@@ -69,7 +70,8 @@ class GameEngine {
     loadImages() {
         const imageSources = {
             car: 'assets/car.png',
-            sand: 'assets/sand_texture2.png',
+            sand: 'assets/sand_texture.jpg',
+            road: 'assets/road_texture.jpg',
             rock: 'assets/rock.png',
             tree: 'assets/tree.png',
             camel: 'assets/camel.png',
@@ -141,7 +143,7 @@ class GameEngine {
         this.state.score = 0;
         this.state.distance = 0;
         this.state.speed = 250; // Reduced from 400 for better initial control
-        this.state.trackWidth = 1000;
+        this.state.trackWidth = 500;
 
         // Reset Car - position it on the track
         this.state.car.x = 0;
@@ -155,9 +157,15 @@ class GameEngine {
         this.state.boostDuration = 0;
         this.state.magnetCooldown = 0;
         this.state.carOffsetFromCenter = 0;
+        this.state.visualCarY = 0.75;
 
-        // Generate Initial Track
+        // Reset Game Objects
         this.state.segments = [];
+        this.state.obstacles = [];
+        this.state.coins = [];
+        this.state.billboards = [];
+        this.state.billboardCounter = 0;
+
         this.generateInitialTrack();
 
         // Position car on first segment
@@ -219,7 +227,7 @@ class GameEngine {
         const length = 100;
 
         // Narrowing track logic
-        const width = Math.max(800, 1000 - (newIndex * 0.5));
+        const width = Math.max(300, 500 - (newIndex * 0.3));
 
         const newSeg = {
             index: newIndex,
@@ -240,8 +248,8 @@ class GameEngine {
             this.state.segments.shift();
         }
 
-        // Spawn Obstacles/Coins - Only every 3 segments to reduce density
-        if (newIndex % 3 === 0) {
+        // Spawn Obstacles/Coins - Every 6 segments to double the distance
+        if (newIndex % 6 === 0) {
             this.spawnObjects(newSeg);
         }
     }
@@ -250,76 +258,64 @@ class GameEngine {
         const laneCount = 4;
         const laneWidth = seg.width / laneCount;
 
-        // Billboard logic
+        // Billboard logic - Every 40 segments, show a large ad on the side
         this.state.billboardCounter++;
-        if (this.state.billboardCounter >= 15) { // Every 15 segments
+        if (this.state.billboardCounter >= 40) {
             this.state.billboardCounter = 0;
             const adSrc = this.state.ads[this.state.currentAdIndex];
             this.state.currentAdIndex = (this.state.currentAdIndex + 1) % this.state.ads.length;
 
-            // Spawn billboard on the left (Lane 1)
-            const laneCenter = -seg.width / 2 + laneWidth / 2;
-            const x = seg.p1.x + (seg.p2.x - seg.p1.x) / 2 + Math.cos(seg.angle + Math.PI / 2) * laneCenter;
-            const y = seg.p1.y + (seg.p2.y - seg.p1.y) / 2 + Math.sin(seg.angle + Math.PI / 2) * laneCenter;
+            // Spawn billboard on the right side, outside the track
+            const offset = seg.width / 2 + 180;
+            const x = seg.p1.x + (seg.p2.x - seg.p1.x) / 2 + Math.cos(seg.angle + Math.PI / 2) * offset;
+            const y = seg.p1.y + (seg.p2.y - seg.p1.y) / 2 + Math.sin(seg.angle + Math.PI / 2) * offset;
 
             this.state.billboards.push({
                 x, y,
                 angle: seg.angle,
                 image: adSrc,
-                width: laneWidth * 0.8,
-                height: laneWidth * 0.4
+                width: 350,
+                height: 180
             });
 
-            // Block this lane with an invisible obstacle or just a rock
-            this.state.obstacles.push({
-                x, y,
-                radius: laneWidth / 2,
-                type: 'rock', // Visual representation of the billboard base/block
-                isBillboard: true
-            });
-
-            // Spawn items in other lanes
-            for (let i = 1; i < laneCount; i++) {
-                this.spawnItemInLane(seg, i);
-            }
+            // Return early to keep this segment (and the road) clear for the ad
             return;
         }
 
-        // Normal row: 4 random things in 4 lanes
+        // Varied row: Pick 4 different things from the pool
+        const pool = ['rock', 'tree', 'camel', 'dates', 'coffee'];
+        // Shuffle pool
+        const shuffled = pool.sort(() => Math.random() - 0.5);
+
         for (let i = 0; i < laneCount; i++) {
-            this.spawnItemInLane(seg, i);
+            this.spawnItemInLane(seg, i, shuffled[i % shuffled.length]);
         }
     }
 
-    spawnItemInLane(seg, laneIndex) {
+    spawnItemInLane(seg, laneIndex, type) {
         const laneCount = 4;
         const laneWidth = seg.width / laneCount;
         const laneCenter = -seg.width / 2 + (laneIndex + 0.5) * laneWidth;
 
-        // Random placement inside its lane (jitter)
-        const jitter = (Math.random() - 0.5) * laneWidth * 0.6;
-        const offset = laneCenter + jitter;
+        // Random placement inside its lane (jitter) - Clamped to stay inside road
+        const maxJitter = laneWidth * 0.2;
+        const jitter = (Math.random() - 0.5) * maxJitter;
+        const offset = Math.max(-seg.width / 2 + 50, Math.min(seg.width / 2 - 50, laneCenter + jitter));
 
         const x = seg.p1.x + (seg.p2.x - seg.p1.x) / 2 + Math.cos(seg.angle + Math.PI / 2) * offset;
         const y = seg.p1.y + (seg.p2.y - seg.p1.y) / 2 + Math.sin(seg.angle + Math.PI / 2) * offset;
 
-        const roll = Math.random();
-        if (roll < 0.15) { // Reduced from 0.4 to 0.15 for fewer obstacles
-            // Obstacle
-            const typeRoll = Math.random();
-            let type = 'rock';
-            if (typeRoll > 0.7) type = 'tree';
-            else if (typeRoll > 0.4) type = 'camel';
+        const isObstacle = ['rock', 'tree', 'camel'].includes(type);
 
-            this.state.obstacles.push({ x, y, radius: 30, type }); // Unified radius
-        } else if (roll < 0.25) { // Reduced from 0.7 to 0.25 for fewer items
-            // Collectable
+        if (isObstacle) {
+            this.state.obstacles.push({ x, y, radius: 30, type, lane: laneIndex + 1 });
+        } else {
             this.state.coins.push({
                 x, y,
-                radius: 30, // Unified radius with obstacles
-                type: Math.random() > 0.5 ? 'dates' : 'coffee',
+                radius: 30,
+                type: type,
                 collected: false,
-                lane: laneIndex + 1 // 1-4
+                lane: laneIndex + 1
             });
         }
     }
@@ -353,14 +349,19 @@ class GameEngine {
 
         // Speed increase
         let targetMaxSpeed = this.state.maxSpeed;
-        let acceleration = dt * 5; // Reduced from 10 to slow down speed ramp-up
+        let acceleration = dt * 5;
 
         if (this.state.boostActive) {
-            targetMaxSpeed *= 1.8; // Boost speed
-            acceleration *= 5;
+            targetMaxSpeed *= 2.2; // Increased from 1.8 for more power
+            acceleration *= 8; // Faster acceleration during boost
         }
 
         this.state.speed = Math.min(targetMaxSpeed, this.state.speed + acceleration);
+
+        // Smooth visualCarY transition
+        const targetY = this.state.boostActive ? 0.65 : 0.75;
+        const lerpSpeed = 2.0; // Speed of transition
+        this.state.visualCarY += (targetY - this.state.visualCarY) * lerpSpeed * dt;
 
         // Turning Physics
         const turnSpeed = 3.0;
@@ -379,9 +380,18 @@ class GameEngine {
         // Update Angle
         car.angle += car.turnRate * dt;
 
-        // Update Position
+        // Update Position with Drift Physics
+        const driftFactor = Math.abs(car.turnRate) * 0.2; // 20% slide factor
+        const slideAngle = car.angle + (car.turnRate > 0 ? -Math.PI / 2 : Math.PI / 2) * driftFactor;
+
         car.x += Math.cos(car.angle) * this.state.speed * dt;
         car.y += Math.sin(car.angle) * this.state.speed * dt;
+
+        // Add lateral slide during drift
+        if (Math.abs(car.turnRate) > 1.5) {
+            const slideSpeed = this.state.speed * 0.3;
+            car.x += Math.cos(car.angle + (car.turnRate > 0 ? Math.PI / 2 : -Math.PI / 2)) * slideSpeed * dt;
+        }
 
         // Update Distance
         const speedMultiplier = this.state.boostActive ? 2 : 1;
@@ -402,31 +412,57 @@ class GameEngine {
             this.extendTrack();
         }
 
+        // Update Magnetized Coins movement
+        this.state.coins.forEach(coin => {
+            if (coin.magnetized && !coin.collected) {
+                const dx = car.x - coin.x;
+                const dy = car.y - coin.y;
+                const dist = Math.hypot(dx, dy);
+                const moveDist = 1200 * dt; // Fast fly to car
+
+                if (dist < moveDist) {
+                    coin.x = car.x;
+                    coin.y = car.y;
+                } else {
+                    coin.x += (dx / dist) * moveDist;
+                    coin.y += (dy / dist) * moveDist;
+                }
+            }
+        });
+
         // Collision Detection
         this.checkCollisions();
 
         // Update UI
         if (this.callbacks.onScore) {
-            // Find coins in the upcoming segments to show on indicators
-            const coinLanes = new Set();
+            // Find obstacles in the upcoming segments to show on indicators
+            const obstacleLanes = new Set();
             const carY = this.state.car.y;
+            let isTransitioning = false;
 
-            // Look ahead a bit
-            this.state.coins.forEach(coin => {
-                if (!coin.collected) {
-                    const dist = Math.hypot(this.state.car.x - coin.x, this.state.car.y - coin.y);
-                    if (dist < 1000) { // Within 1000 units
-                        if (coin.lane) coinLanes.add(coin.lane);
-                    }
+            // Look ahead for obstacles
+            this.state.obstacles.forEach(obs => {
+                const dist = Math.hypot(this.state.car.x - obs.x, this.state.car.y - obs.y);
+                if (dist < 1200 && dist > 100) { // Within range
+                    // Determine lane based on offset from center
+                    // We need to find the segment this obstacle belongs to or just use its relative position
+                    // For simplicity, we can store the lane in the obstacle object when spawning
+                    if (obs.lane) obstacleLanes.add(obs.lane);
                 }
             });
+
+            // Check if we just passed a row (for the red flash effect)
+            // If the closest obstacle is very close or just behind, trigger flash
+            const closestDist = Math.min(...this.state.obstacles.map(obs => Math.hypot(this.state.car.x - obs.x, this.state.car.y - obs.y)), 2000);
+            if (closestDist < 150) isTransitioning = true;
 
             this.callbacks.onScore(this.state.score, Math.floor(this.state.distance), {
                 boostCooldown: Math.max(0, this.state.boostCooldown),
                 magnetCooldown: Math.max(0, this.state.magnetCooldown),
                 boostActive: this.state.boostActive,
                 carOffset: this.state.carOffsetFromCenter,
-                coinLanes: Array.from(coinLanes)
+                obstacleLanes: Array.from(obstacleLanes),
+                isTransitioning: isTransitioning
             });
         }
     }
@@ -517,14 +553,12 @@ class GameEngine {
     activateMagnet() {
         if (!this.state.isPlaying || this.state.magnetCooldown > 0) return;
 
-        // Collect all currently visible coins
+        // Set coins to fly towards car
         this.state.coins.forEach(coin => {
             if (!coin.collected) {
-                // Check if coin is reasonably close to car (e.g. within 1000px)
                 const d = Math.hypot(this.state.car.x - coin.x, this.state.car.y - coin.y);
                 if (d < 1500) {
-                    coin.collected = true;
-                    this.state.score += 500;
+                    coin.magnetized = true;
                 }
             }
         });
@@ -545,7 +579,8 @@ class GameEngine {
         ctx.save();
 
         // Camera Transform
-        ctx.translate(width / 2, height * 0.7); // Car at 70% height
+        ctx.translate(width / 2, height * this.state.visualCarY);
+
         ctx.scale(camera.zoom, camera.zoom);
         ctx.translate(-camera.x, -camera.y);
 
@@ -583,6 +618,9 @@ class GameEngine {
             viewWidth * 2,
             viewHeight * 2
         );
+
+        // Draw Road Texture
+        this.drawRoad(ctx, segments, images.road);
 
         // Draw road borders to show the track path clearly
         this.drawRoadBorders(ctx, segments);
@@ -661,7 +699,17 @@ class GameEngine {
 
         // Draw Car
         ctx.save();
-        ctx.translate(car.x, car.y);
+
+        // Boost Shake Effect
+        let shakeX = 0;
+        let shakeY = 0;
+        if (this.state.boostActive) {
+            // More subtle, high-frequency shake
+            shakeX = (Math.random() - 0.5) * 4;
+            shakeY = (Math.random() - 0.5) * 4;
+        }
+
+        ctx.translate(car.x + shakeX, car.y + shakeY);
         ctx.rotate(car.angle + Math.PI / 2); // Adjust for drawing upright
 
         if (images.car && images.car.complete) {
@@ -716,8 +764,8 @@ class GameEngine {
 
     drawRoadBorders(ctx, segments) {
         // Draw visible road borders to show the track clearly
-        ctx.strokeStyle = 'rgba(139, 115, 85, 0.8)'; // Darker brown for borders
-        ctx.lineWidth = 12; // Thicker borders
+        ctx.strokeStyle = 'rgba(139, 115, 85, 0.6)'; // Original border style
+        ctx.lineWidth = 8;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
@@ -744,9 +792,9 @@ class GameEngine {
         }
 
         // Draw center dashed line for guidance
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-        ctx.lineWidth = 4;
-        ctx.setLineDash([40, 40]); // Longer dashes, further apart
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([20, 20]);
 
         for (const seg of segments) {
             ctx.beginPath();
@@ -756,5 +804,50 @@ class GameEngine {
         }
 
         ctx.setLineDash([]); // Reset dash
+    }
+
+    drawRoad(ctx, segments, roadImg) {
+        if (!roadImg || !roadImg.complete || segments.length === 0) return;
+
+        ctx.save();
+        const roadPattern = ctx.createPattern(roadImg, 'repeat');
+        ctx.fillStyle = roadPattern;
+
+        // Draw the road as one continuous shape to avoid gaps
+        ctx.beginPath();
+
+        // Left side of the road (going forward)
+        for (let i = 0; i < segments.length; i++) {
+            const seg = segments[i];
+            const dx = seg.p2.x - seg.p1.x;
+            const dy = seg.p2.y - seg.p1.y;
+            const angle = Math.atan2(dy, dx);
+            const perpX = Math.cos(angle + Math.PI / 2);
+            const perpY = Math.sin(angle + Math.PI / 2);
+            const w = seg.width / 2 + 1; // Slight overlap for safety
+
+            if (i === 0) {
+                ctx.moveTo(seg.p1.x + perpX * w, seg.p1.y + perpY * w);
+            }
+            ctx.lineTo(seg.p2.x + perpX * w, seg.p2.y + perpY * w);
+        }
+
+        // Right side of the road (coming back)
+        for (let i = segments.length - 1; i >= 0; i--) {
+            const seg = segments[i];
+            const dx = seg.p2.x - seg.p1.x;
+            const dy = seg.p2.y - seg.p1.y;
+            const angle = Math.atan2(dy, dx);
+            const perpX = Math.cos(angle + Math.PI / 2);
+            const perpY = Math.sin(angle + Math.PI / 2);
+            const w = seg.width / 2 + 1;
+
+            ctx.lineTo(seg.p2.x - perpX * w, seg.p2.y - perpY * w);
+            ctx.lineTo(seg.p1.x - perpX * w, seg.p1.y - perpY * w);
+        }
+
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
     }
 }
