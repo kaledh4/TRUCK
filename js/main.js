@@ -18,8 +18,10 @@ class GameApp {
             // New elements
             boostBtn: document.getElementById('boost-btn'),
             magnetBtn: document.getElementById('magnet-btn'),
-            posLeft: document.getElementById('position-left'),
-            posRight: document.getElementById('position-right')
+            pos1: document.getElementById('position-1'),
+            pos2: document.getElementById('position-2'),
+            pos3: document.getElementById('position-3'),
+            pos4: document.getElementById('position-4')
         };
 
         // Check if GameEngine is loaded
@@ -70,6 +72,19 @@ class GameApp {
         if (this.elements.highScore) {
             this.elements.highScore.textContent = savedScore;
         }
+
+        // Debug Config (Easy Mode)
+        window.toggleEasyMode = () => {
+            this.engine.state.config.easyMode = !this.engine.state.config.easyMode;
+            console.log('Easy Mode:', this.engine.state.config.easyMode);
+            return 'Easy Mode: ' + this.engine.state.config.easyMode;
+        };
+
+        window.setHardMode = (isHard) => {
+            this.engine.state.config.hardMode = isHard;
+            this.engine.state.maxSpeed = isHard ? 1200 : 800;
+            console.log('Hard Mode:', isHard);
+        };
     }
 
     startGame() {
@@ -119,18 +134,15 @@ class GameApp {
                 this.elements.magnetBtn.disabled = cooldown > 0;
             }
 
-            // Update Position Indicator
-            if (this.elements.posLeft && this.elements.posRight) {
-                // carOffset: positive = left, negative = right
-                if (powerups.carOffset > 20) {
-                    this.elements.posLeft.classList.add('active');
-                    this.elements.posRight.classList.remove('active');
-                } else if (powerups.carOffset < -20) {
-                    this.elements.posRight.classList.add('active');
-                    this.elements.posLeft.classList.remove('active');
-                } else {
-                    this.elements.posLeft.classList.remove('active');
-                    this.elements.posRight.classList.remove('active');
+            // Update Position Indicator (4 circles) - Now shows coin lanes
+            for (let i = 1; i <= 4; i++) {
+                const el = this.elements['pos' + i];
+                if (el) {
+                    if (powerups.coinLanes && powerups.coinLanes.includes(i)) {
+                        el.classList.add('active');
+                    } else {
+                        el.classList.remove('active');
+                    }
                 }
             }
         }

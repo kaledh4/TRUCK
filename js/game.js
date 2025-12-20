@@ -33,7 +33,17 @@ class GameEngine {
             boostDuration: 0,
             magnetCooldown: 0,
             // Position tracking
-            carOffsetFromCenter: 0 // negative = left, positive = right
+            carOffsetFromCenter: 0, // negative = left, positive = right
+            // Config
+            config: {
+                easyMode: false,
+                hardMode: false
+            },
+            // Ads/Billboards
+            billboardCounter: 0,
+            currentAdIndex: 0,
+            ads: ['assets/ads/billboard.png'], // Add more if they exist
+            billboards: []
         };
 
         this.lastTime = 0;
@@ -66,7 +76,8 @@ class GameEngine {
             dates: 'assets/dates.png',
             coffee: 'assets/coffee.png',
             boost: 'assets/boost.png',
-            magnet: 'assets/magnet.png'
+            magnet: 'assets/magnet.png',
+            billboard: 'assets/ads/billboard.png'
         };
 
         for (const [key, src] of Object.entries(imageSources)) {
@@ -234,53 +245,79 @@ class GameEngine {
     }
 
     spawnObjects(seg) {
-        let obstacleOffset = null;
+        const laneCount = 4;
+        const laneWidth = seg.width / laneCount;
 
-        // 30% chance for obstacle
-        if (Math.random() < 0.3) {
-            // Decide which side to block (left or right) to ensure one side is ALWAYS clear
-            const side = Math.random() > 0.5 ? 1 : -1; // 1 = left-ish, -1 = right-ish
+        // Billboard logic
+        this.state.billboardCounter++;
+        if (this.state.billboardCounter >= 15) { // Every 15 segments
+            this.state.billboardCounter = 0;
+            const adSrc = this.state.ads[this.state.currentAdIndex];
+            this.state.currentAdIndex = (this.state.currentAdIndex + 1) % this.state.ads.length;
 
-            // Constrain obstacle to one side (from 10% to 45% of half-width)
-            // This ensures at least 55% of the road width is always clear
-            const minOffset = seg.width * 0.1;
-            const maxOffset = seg.width * 0.4;
-            obstacleOffset = side * (minOffset + Math.random() * (maxOffset - minOffset));
+            // Spawn billboard on the left (Lane 1)
+            const laneCenter = -seg.width / 2 + laneWidth / 2;
+            const x = seg.p1.x + (seg.p2.x - seg.p1.x) / 2 + Math.cos(seg.angle + Math.PI / 2) * laneCenter;
+            const y = seg.p1.y + (seg.p2.y - seg.p1.y) / 2 + Math.sin(seg.angle + Math.PI / 2) * laneCenter;
 
-            const typeRoll = Math.random();
-            let type = 'rock';
-            if (typeRoll > 0.6) type = 'tree';
-            else if (typeRoll > 0.3) type = 'camel';
-
-            this.state.obstacles.push({
-                x: seg.p1.x + (seg.p2.x - seg.p1.x) / 2 + Math.cos(seg.angle + Math.PI / 2) * obstacleOffset,
-                y: seg.p1.y + (seg.p2.y - seg.p1.y) / 2 + Math.sin(seg.angle + Math.PI / 2) * obstacleOffset,
-                radius: 30,
-                type: type
+            this.state.billboards.push({
+                x, y,
+                angle: seg.angle,
+                image: adSrc,
+                width: laneWidth * 0.8,
+                height: laneWidth * 0.4
             });
+
+            // Block this lane with an invisible obstacle or just a rock
+            this.state.obstacles.push({
+                x, y,
+                radius: laneWidth / 2,
+                type: 'rock', // Visual representation of the billboard base/block
+                isBillboard: true
+            });
+
+            // Spawn items in other lanes
+            for (let i = 1; i < laneCount; i++) {
+                this.spawnItemInLane(seg, i);
+            }
+            return;
         }
 
-        // 20% chance for coin (dates/coffee)
-        if (Math.random() < 0.2) {
-            let coinOffset;
+        // Normal row: 4 random things in 4 lanes
+        for (let i = 0; i < laneCount; i++) {
+            this.spawnItemInLane(seg, i);
+        }
+    }
 
-            if (obstacleOffset !== null) {
-                // If there's an obstacle, spawn coin on the OPPOSITE side to avoid overlap
-                const side = obstacleOffset > 0 ? -1 : 1;
-                const minOffset = 0;
-                const maxOffset = seg.width * 0.35;
-                coinOffset = side * (minOffset + Math.random() * (maxOffset - minOffset));
-            } else {
-                // No obstacle, spawn anywhere within 80% of road width
-                coinOffset = (Math.random() - 0.5) * seg.width * 0.8;
-            }
+    spawnItemInLane(seg, laneIndex) {
+        const laneCount = 4;
+        const laneWidth = seg.width / laneCount;
+        const laneCenter = -seg.width / 2 + (laneIndex + 0.5) * laneWidth;
 
+        // Random placement inside its lane (jitter)
+        const jitter = (Math.random() - 0.5) * laneWidth * 0.6;
+        const offset = laneCenter + jitter;
+
+        const x = seg.p1.x + (seg.p2.x - seg.p1.x) / 2 + Math.cos(seg.angle + Math.PI / 2) * offset;
+        const y = seg.p1.y + (seg.p2.y - seg.p1.y) / 2 + Math.sin(seg.angle + Math.PI / 2) * offset;
+
+        const roll = Math.random();
+        if (roll < 0.4) {
+            // Obstacle
+            const typeRoll = Math.random();
+            let type = 'rock';
+            if (typeRoll > 0.7) type = 'tree';
+            else if (typeRoll > 0.4) type = 'camel';
+
+            this.state.obstacles.push({ x, y, radius: 25, type });
+        } else if (roll < 0.7) {
+            // Collectable
             this.state.coins.push({
-                x: seg.p1.x + (seg.p2.x - seg.p1.x) / 2 + Math.cos(seg.angle + Math.PI / 2) * coinOffset,
-                y: seg.p1.y + (seg.p2.y - seg.p1.y) / 2 + Math.sin(seg.angle + Math.PI / 2) * coinOffset,
+                x, y,
                 radius: 15,
                 type: Math.random() > 0.5 ? 'dates' : 'coffee',
-                collected: false
+                collected: false,
+                lane: laneIndex + 1 // 1-4
             });
         }
     }
@@ -368,11 +405,26 @@ class GameEngine {
 
         // Update UI
         if (this.callbacks.onScore) {
+            // Find coins in the upcoming segments to show on indicators
+            const coinLanes = new Set();
+            const carY = this.state.car.y;
+
+            // Look ahead a bit
+            this.state.coins.forEach(coin => {
+                if (!coin.collected) {
+                    const dist = Math.hypot(this.state.car.x - coin.x, this.state.car.y - coin.y);
+                    if (dist < 1000) { // Within 1000 units
+                        if (coin.lane) coinLanes.add(coin.lane);
+                    }
+                }
+            });
+
             this.callbacks.onScore(this.state.score, Math.floor(this.state.distance), {
                 boostCooldown: Math.max(0, this.state.boostCooldown),
                 magnetCooldown: Math.max(0, this.state.magnetCooldown),
                 boostActive: this.state.boostActive,
-                carOffset: this.state.carOffsetFromCenter
+                carOffset: this.state.carOffsetFromCenter,
+                coinLanes: Array.from(coinLanes)
             });
         }
     }
@@ -418,16 +470,18 @@ class GameEngine {
             const dot = (this.state.car.x - projX) * perpX + (this.state.car.y - projY) * perpY;
             this.state.carOffsetFromCenter = dot; // positive = left (based on perp angle), negative = right
 
-            if (distFromCenter > closestSeg.width / 2) {
+            if (distFromCenter > closestSeg.width / 2 && !this.state.config.easyMode) {
                 this.gameOver();
             }
         }
 
         // 2. Check Obstacles
-        for (const obs of this.state.obstacles) {
-            const d = Math.hypot(this.state.car.x - obs.x, this.state.car.y - obs.y);
-            if (d < obs.radius + 20) { // 20 is car radius approx
-                this.gameOver();
+        if (!this.state.config.easyMode) {
+            for (const obs of this.state.obstacles) {
+                const d = Math.hypot(this.state.car.x - obs.x, this.state.car.y - obs.y);
+                if (d < obs.radius + 20) { // 20 is car radius approx
+                    this.gameOver();
+                }
             }
         }
 
@@ -489,7 +543,7 @@ class GameEngine {
         ctx.save();
 
         // Camera Transform
-        ctx.translate(width / 2, height / 2);
+        ctx.translate(width / 2, height * 0.7); // Car at 70% height
         ctx.scale(camera.zoom, camera.zoom);
         ctx.translate(-camera.x, -camera.y);
 
@@ -530,6 +584,22 @@ class GameEngine {
 
         // Draw road borders to show the track path clearly
         this.drawRoadBorders(ctx, segments);
+
+        // Draw Billboards
+        for (const bb of this.state.billboards) {
+            ctx.save();
+            ctx.translate(bb.x, bb.y);
+            ctx.rotate(bb.angle + Math.PI / 2);
+
+            const img = images.billboard;
+            if (img && img.complete) {
+                ctx.drawImage(img, -bb.width / 2, -bb.height / 2, bb.width, bb.height);
+            } else {
+                ctx.fillStyle = '#2d3436';
+                ctx.fillRect(-bb.width / 2, -bb.height / 2, bb.width, bb.height);
+            }
+            ctx.restore();
+        }
 
 
         // Draw Obstacles
