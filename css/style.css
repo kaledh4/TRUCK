@@ -109,7 +109,7 @@ body {
     font-weight: 800;
     color: var(--color-charcoal);
     text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.1);
-    margin-bottom: 10px;
+    margin-bottom: 0;
     line-height: 1.2;
 }
 
@@ -128,6 +128,56 @@ body {
     gap: 16px;
     width: 80%;
     max-width: 300px;
+}
+
+/* Car Selection */
+.car-selection {
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+.selection-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--color-charcoal);
+    margin-bottom: 15px;
+}
+
+.car-options {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+}
+
+.car-option {
+    width: 80px;
+    height: 100px;
+    background: var(--glass-bg);
+    border: 2px solid var(--glass-border);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    padding: 10px;
+}
+
+.car-option img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.car-option.selected {
+    border-color: var(--color-gold);
+    background: rgba(225, 177, 44, 0.1);
+    box-shadow: 0 0 15px rgba(225, 177, 44, 0.3);
+    transform: scale(1.1);
+}
+
+.car-option:hover:not(.selected) {
+    border-color: var(--color-taupe);
 }
 
 .btn {
@@ -160,6 +210,17 @@ body {
     background: var(--glass-bg);
     color: var(--color-charcoal);
     border: 1px solid var(--color-charcoal);
+}
+
+.btn-icon {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+.icon-group {
+    display: flex;
+    gap: 4px;
 }
 
 .instructions {
@@ -297,26 +358,6 @@ body {
     /* Green */
     box-shadow: 0 0 10px rgba(76, 209, 55, 0.6);
     border-color: rgba(255, 255, 255, 0.5);
-}
-
-.position-circle.warning {
-    background: #e84118;
-    /* Red */
-    box-shadow: 0 0 15px rgba(232, 65, 24, 0.8);
-    border-color: rgba(255, 255, 255, 0.8);
-    animation: flash-red 0.2s infinite alternate;
-}
-
-@keyframes flash-red {
-    from {
-        opacity: 1;
-        transform: scale(1);
-    }
-
-    to {
-        opacity: 0.5;
-        transform: scale(1.2);
-    }
 }
 
 /* Power-up Buttons */

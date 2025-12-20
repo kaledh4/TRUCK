@@ -12,7 +12,8 @@ class GameApp {
             distance: document.getElementById('distance-display'),
             finalScore: document.getElementById('final-score-display'),
             highScore: document.getElementById('high-score-display'),
-            startBtn: document.getElementById('start-btn'),
+            startHardBtn: document.getElementById('start-hard-btn'),
+            startEasyBtn: document.getElementById('start-easy-btn'),
             restartBtn: document.getElementById('restart-btn'),
             leaderboardBtn: document.getElementById('leaderboard-btn'),
             // New elements
@@ -21,7 +22,8 @@ class GameApp {
             pos1: document.getElementById('position-1'),
             pos2: document.getElementById('position-2'),
             pos3: document.getElementById('position-3'),
-            pos4: document.getElementById('position-4')
+            pos4: document.getElementById('position-4'),
+            carOptions: document.querySelectorAll('.car-option')
         };
 
         // Check if GameEngine is loaded
@@ -42,13 +44,20 @@ class GameApp {
     init() {
         console.log('Game Initialized');
 
-        if (this.elements.startBtn) {
-            this.elements.startBtn.addEventListener('click', () => {
-                console.log('Start button clicked');
+        if (this.elements.startHardBtn) {
+            this.elements.startHardBtn.addEventListener('click', () => {
+                this.engine.state.config.easyMode = false;
+                this.engine.state.maxSpeed = 1000; // Hard mode speed
                 this.startGame();
             });
-        } else {
-            console.error('Start button not found!');
+        }
+
+        if (this.elements.startEasyBtn) {
+            this.elements.startEasyBtn.addEventListener('click', () => {
+                this.engine.state.config.easyMode = true;
+                this.engine.state.maxSpeed = 600; // Easy mode speed
+                this.startGame();
+            });
         }
 
         if (this.elements.restartBtn) {
@@ -67,24 +76,22 @@ class GameApp {
             this.elements.magnetBtn.addEventListener('click', () => this.engine.activateMagnet());
         }
 
+        if (this.elements.carOptions) {
+            this.elements.carOptions.forEach(opt => {
+                opt.addEventListener('click', () => {
+                    this.elements.carOptions.forEach(o => o.classList.remove('selected'));
+                    opt.classList.add('selected');
+                    const carId = opt.dataset.car;
+                    this.engine.setCar(carId);
+                });
+            });
+        }
+
         // Load High Score
         const savedScore = localStorage.getItem('wadi_highscore') || 0;
         if (this.elements.highScore) {
             this.elements.highScore.textContent = savedScore;
         }
-
-        // Debug Config (Easy Mode)
-        window.toggleEasyMode = () => {
-            this.engine.state.config.easyMode = !this.engine.state.config.easyMode;
-            console.log('Easy Mode:', this.engine.state.config.easyMode);
-            return 'Easy Mode: ' + this.engine.state.config.easyMode;
-        };
-
-        window.setHardMode = (isHard) => {
-            this.engine.state.config.hardMode = isHard;
-            this.engine.state.maxSpeed = isHard ? 1200 : 800;
-            console.log('Hard Mode:', isHard);
-        };
     }
 
     startGame() {
@@ -138,15 +145,10 @@ class GameApp {
             for (let i = 1; i <= 4; i++) {
                 const el = this.elements['pos' + i];
                 if (el) {
-                    // Reset classes
-                    el.classList.remove('active', 'warning');
-
-                    if (powerups.isTransitioning) {
-                        // Flash red when passing/transitioning
-                        el.classList.add('warning');
-                    } else if (powerups.obstacleLanes && powerups.obstacleLanes.includes(i)) {
-                        // Show upcoming obstacles in green
+                    if (powerups.obstacleLanes && powerups.obstacleLanes.includes(i)) {
                         el.classList.add('active');
+                    } else {
+                        el.classList.remove('active');
                     }
                 }
             }

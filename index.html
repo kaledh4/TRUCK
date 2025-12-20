@@ -26,9 +26,33 @@
                 <p class="subtitle">Wadi Driver</p>
             </div>
 
+            <div class="car-selection">
+                <p class="selection-title">اختر موترك</p>
+                <div class="car-options">
+                    <div class="car-option selected" data-car="car1">
+                        <img src="assets/ui/car1.png" alt="Car 1">
+                    </div>
+                    <div class="car-option" data-car="car2">
+                        <img src="assets/ui/car2.png" alt="Car 2">
+                    </div>
+                    <div class="car-option" data-car="car3">
+                        <img src="assets/ui/car3.png" alt="Car 3">
+                    </div>
+                </div>
+            </div>
+
             <div class="menu-buttons">
-                <button id="start-btn" class="btn primary">
-                    <span class="icon">▶</span> ابدأ السواقة
+                <button id="start-hard-btn" class="btn primary">
+                    <div class="icon-group">
+                        <img src="assets/ui/start.png" alt="Hard" class="btn-icon">
+                        <img src="assets/ui/start.png" alt="Hard" class="btn-icon">
+                        <img src="assets/ui/start.png" alt="Hard" class="btn-icon">
+                    </div>
+                    ابدأ (مستوى صعب)
+                </button>
+                <button id="start-easy-btn" class="btn secondary">
+                    <img src="assets/ui/star.png" alt="Easy" class="btn-icon">
+                    مستوى سهل
                 </button>
                 <button id="leaderboard-btn" class="btn secondary">
                     <span class="icon">🏆</span> أفضل السواقين
@@ -66,11 +90,11 @@
             <!-- Power-up Buttons -->
             <div class="powerup-buttons">
                 <button id="boost-btn" class="powerup-btn" disabled>
-                    <img src="assets/boost.png" alt="Boost">
+                    <img src="assets/ui/boost.png" alt="Boost">
                     <span class="cooldown-text">5s</span>
                 </button>
                 <button id="magnet-btn" class="powerup-btn" disabled>
-                    <img src="assets/magnet.png" alt="Magnet">
+                    <img src="assets/ui/magnet.png" alt="Magnet">
                     <span class="cooldown-text">10s</span>
                 </button>
             </div>

@@ -43,8 +43,13 @@ class GameEngine {
             // Ads/Billboards
             billboardCounter: 0,
             currentAdIndex: 0,
-            ads: ['assets/ads/billboard.png'], // Add more if they exist
-            billboards: []
+            ads: ['assets/ads/billboard.png'],
+            billboards: [],
+            // Dynamic Assets
+            assetLists: {
+                obstacles: ['rock', 'tree', 'camel'],
+                collectables: ['dates', 'coffee']
+            }
         };
 
         this.lastTime = 0;
@@ -61,6 +66,11 @@ class GameEngine {
             wallColor: '#C2B280'
         };
 
+        this.dynamicAssets = {
+            obstacles: ['1000033418.png', '1000033419.png', '1000033420.png', '1000033422.png', '1000033424.png'],
+            collectables: ['1000033421.png', '1000033423.png']
+        };
+
         this.loadImages();
         this.resize();
         window.addEventListener('resize', () => this.resize());
@@ -69,29 +79,46 @@ class GameEngine {
 
     loadImages() {
         const imageSources = {
-            car: 'assets/car.png',
-            sand: 'assets/sand_texture.jpg',
-            road: 'assets/road_texture.jpg',
-            rock: 'assets/rock.png',
-            tree: 'assets/tree.png',
-            camel: 'assets/camel.png',
-            dates: 'assets/dates.png',
-            coffee: 'assets/coffee.png',
-            boost: 'assets/boost.png',
-            magnet: 'assets/magnet.png',
-            billboard: 'assets/ads/billboard.png'
+            sand: 'assets/map/sand_texture.jpg',
+            road: 'assets/map/road_texture.jpg',
+            boost: 'assets/ui/boost.png',
+            magnet: 'assets/ui/magnet.png',
+            billboard: 'assets/ads/billboard.png',
+            car1: 'assets/ui/car1.png',
+            car2: 'assets/ui/car2.png',
+            car3: 'assets/ui/car3.png'
         };
 
+        // Load static assets
         for (const [key, src] of Object.entries(imageSources)) {
             const img = new Image();
-            img.onload = () => {
-                console.log(`Loaded: ${key}`);
-            };
-            img.onerror = () => {
-                console.error(`Failed to load image: ${src}`);
-            };
             img.src = src;
             this.assets.images[key] = img;
+        }
+
+        // Load dynamic obstacles
+        this.dynamicAssets.obstacles.forEach(filename => {
+            const key = filename.split('.')[0];
+            const img = new Image();
+            img.src = `assets/obstacles/${filename}`;
+            this.assets.images[key] = img;
+        });
+
+        // Load dynamic collectables
+        this.dynamicAssets.collectables.forEach(filename => {
+            const key = filename.split('.')[0];
+            const img = new Image();
+            img.src = `assets/collectables/${filename}`;
+            this.assets.images[key] = img;
+        });
+
+        // Initialize car with default
+        this.assets.images.car = this.assets.images.car1;
+    }
+
+    setCar(carKey) {
+        if (this.assets.images[carKey]) {
+            this.assets.images.car = this.assets.images[carKey];
         }
     }
 
@@ -255,6 +282,9 @@ class GameEngine {
     }
 
     spawnObjects(seg) {
+        // Only spawn every 5 segments to create clear rows and avoid overcrowding
+        if (seg.index % 5 !== 0) return;
+
         const laneCount = 4;
         const laneWidth = seg.width / laneCount;
 
@@ -283,7 +313,10 @@ class GameEngine {
         }
 
         // Varied row: Pick 4 different things from the pool
-        const pool = ['rock', 'tree', 'camel', 'dates', 'coffee'];
+        const obstaclePool = this.dynamicAssets.obstacles.map(f => f.split('.')[0]);
+        const collectablePool = this.dynamicAssets.collectables.map(f => f.split('.')[0]);
+        const pool = [...obstaclePool, ...collectablePool];
+
         // Shuffle pool
         const shuffled = pool.sort(() => Math.random() - 0.5);
 
@@ -305,7 +338,7 @@ class GameEngine {
         const x = seg.p1.x + (seg.p2.x - seg.p1.x) / 2 + Math.cos(seg.angle + Math.PI / 2) * offset;
         const y = seg.p1.y + (seg.p2.y - seg.p1.y) / 2 + Math.sin(seg.angle + Math.PI / 2) * offset;
 
-        const isObstacle = ['rock', 'tree', 'camel'].includes(type);
+        const isObstacle = this.dynamicAssets.obstacles.some(f => f.startsWith(type));
 
         if (isObstacle) {
             this.state.obstacles.push({ x, y, radius: 30, type, lane: laneIndex + 1 });
@@ -432,6 +465,23 @@ class GameEngine {
 
         // Collision Detection
         this.checkCollisions();
+
+        // Cleanup old objects to prevent overcrowding and lag
+        const cleanupDist = 2000;
+        this.state.obstacles = this.state.obstacles.filter(obs => {
+            const d = Math.hypot(car.x - obs.x, car.y - obs.y);
+            // Keep if it's ahead or not too far behind
+            return d < 4000;
+        });
+        this.state.coins = this.state.coins.filter(coin => {
+            if (coin.collected) return false;
+            const d = Math.hypot(car.x - coin.x, car.y - coin.y);
+            return d < 4000;
+        });
+        this.state.billboards = this.state.billboards.filter(bb => {
+            const d = Math.hypot(car.x - bb.x, car.y - bb.y);
+            return d < 5000;
+        });
 
         // Update UI
         if (this.callbacks.onScore) {
@@ -612,12 +662,25 @@ class GameEngine {
         // Draw a very large rectangle covering the entire visible area
         const viewWidth = width / camera.zoom;
         const viewHeight = height / camera.zoom;
+
+        // Use a solid color first to avoid pattern seams
+        ctx.fillStyle = '#E6D5B8';
         ctx.fillRect(
-            car.x - viewWidth,
-            car.y - viewHeight,
-            viewWidth * 2,
-            viewHeight * 2
+            car.x - viewWidth * 2,
+            car.y - viewHeight * 2,
+            viewWidth * 4,
+            viewHeight * 4
         );
+
+        if (sandPattern) {
+            ctx.fillStyle = sandPattern;
+            ctx.fillRect(
+                car.x - viewWidth * 2,
+                car.y - viewHeight * 2,
+                viewWidth * 4,
+                viewHeight * 4
+            );
+        }
 
         // Draw Road Texture
         this.drawRoad(ctx, segments, images.road);
