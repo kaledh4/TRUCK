@@ -140,7 +140,7 @@ class GameEngine {
         this.state.isPlaying = true;
         this.state.score = 0;
         this.state.distance = 0;
-        this.state.speed = 400; // Start speed
+        this.state.speed = 250; // Reduced from 400 for better initial control
         this.state.trackWidth = 1000;
 
         // Reset Car - position it on the track
@@ -240,8 +240,10 @@ class GameEngine {
             this.state.segments.shift();
         }
 
-        // Spawn Obstacles/Coins
-        this.spawnObjects(newSeg);
+        // Spawn Obstacles/Coins - Only every 3 segments to reduce density
+        if (newIndex % 3 === 0) {
+            this.spawnObjects(newSeg);
+        }
     }
 
     spawnObjects(seg) {
@@ -302,19 +304,19 @@ class GameEngine {
         const y = seg.p1.y + (seg.p2.y - seg.p1.y) / 2 + Math.sin(seg.angle + Math.PI / 2) * offset;
 
         const roll = Math.random();
-        if (roll < 0.4) {
+        if (roll < 0.15) { // Reduced from 0.4 to 0.15 for fewer obstacles
             // Obstacle
             const typeRoll = Math.random();
             let type = 'rock';
             if (typeRoll > 0.7) type = 'tree';
             else if (typeRoll > 0.4) type = 'camel';
 
-            this.state.obstacles.push({ x, y, radius: 25, type });
-        } else if (roll < 0.7) {
+            this.state.obstacles.push({ x, y, radius: 30, type }); // Unified radius
+        } else if (roll < 0.25) { // Reduced from 0.7 to 0.25 for fewer items
             // Collectable
             this.state.coins.push({
                 x, y,
-                radius: 15,
+                radius: 30, // Unified radius with obstacles
                 type: Math.random() > 0.5 ? 'dates' : 'coffee',
                 collected: false,
                 lane: laneIndex + 1 // 1-4
@@ -351,7 +353,7 @@ class GameEngine {
 
         // Speed increase
         let targetMaxSpeed = this.state.maxSpeed;
-        let acceleration = dt * 10;
+        let acceleration = dt * 5; // Reduced from 10 to slow down speed ramp-up
 
         if (this.state.boostActive) {
             targetMaxSpeed *= 1.8; // Boost speed
@@ -610,8 +612,7 @@ class GameEngine {
             const img = images[obs.type];
             if (img && img.complete) {
                 // Draw Image
-                // Scale based on radius
-                const size = obs.radius * 2.5; // Slightly larger than collider
+                const size = 60; // Unified visual size (radius 30 * 2)
                 ctx.drawImage(img, -size / 2, -size / 2, size, size);
             } else {
                 // Fallback
@@ -644,7 +645,7 @@ class GameEngine {
 
             const img = images[coin.type];
             if (img && img.complete) {
-                const size = coin.radius * 3;
+                const size = 60; // Unified visual size
                 // Bobbing animation
                 const bob = Math.sin(performance.now() / 200) * 5;
                 ctx.drawImage(img, -size / 2, -size / 2 + bob, size, size);
